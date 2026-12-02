@@ -240,4 +240,54 @@ describe('LocalIndexedDBAdapter', () => {
     expect(done.garage).toBe('Nairobi Exhaust Hub');
     expect(done.price).toBe(45000);
   });
+
+  it('stores item category (part, labour, other) and preserves explicit budget with quotes', async () => {
+    const user = await adapter.signUp({
+      displayName: 'Category Tester',
+      email: 'category@buckmyride.app',
+      password: 'password123',
+      defaultCurrency: 'USD',
+    });
+
+    const car = await adapter.createVehicle(user.id, {
+      name: 'GTI',
+      make: 'Volkswagen',
+      model: 'Golf GTI',
+      year: 2020,
+      imageDataUrl: null,
+    });
+
+    const labourEntry = await adapter.createModEntry(user.id, {
+      vehicleId: car.id,
+      title: 'Dyno Tune Session',
+      kind: 'modification',
+      category: 'labour',
+      status: 'to-do',
+      price: 500,
+      currency: 'USD',
+      garage: '',
+      parts: [],
+      notes: 'Custom stage 2 map',
+      date: '2026-12-02',
+      quotes: [
+        { id: 'q1', vendor: 'EuroTune', price: 650, currency: 'USD' },
+        { id: 'q2', vendor: 'BoostLab', price: 580, currency: 'USD' },
+      ],
+    });
+
+    expect(labourEntry.category).toBe('labour');
+    // Explicit target budget (500) is preserved even when quotes are added
+    expect(labourEntry.price).toBe(500);
+
+    const updated = await adapter.updateModEntry(user.id, labourEntry.id, {
+      category: 'part',
+      price: 0,
+    });
+    expect(updated.category).toBe('part');
+    // Clearing price back to 0 falls back to lowest quote estimate (580)
+    expect(updated.price).toBe(580);
+
+    const exported = await adapter.exportUserData(user.id);
+    expect(exported.modEntries[0].category).toBe('part');
+  });
 });

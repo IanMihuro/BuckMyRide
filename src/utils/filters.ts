@@ -3,6 +3,7 @@ import type { ModEntry, ModFilterState } from '../types/models';
 export const DEFAULT_FILTER_STATE: ModFilterState = {
   status: 'all',
   kind: 'all',
+  category: 'all',
   minPrice: '',
   maxPrice: '',
   currency: 'all',
@@ -28,6 +29,10 @@ export function filterAndSortEntries(
     }
 
     if (filters.kind !== 'all' && entry.kind !== filters.kind) {
+      return false;
+    }
+
+    if (filters.category !== 'all' && (entry.category ?? 'other') !== filters.category) {
       return false;
     }
 
@@ -83,6 +88,7 @@ export function filterAndSortEntries(
     if (searchNorm !== '') {
       const haystack = [
         entry.title,
+        entry.category ?? 'other',
         entry.garage,
         entry.notes,
         ...entry.parts,
@@ -153,6 +159,7 @@ export function countActiveFilters(filters: ModFilterState): number {
   let count = 0;
   if (filters.status !== 'all') count++;
   if (filters.kind !== 'all') count++;
+  if (filters.category !== 'all') count++;
   if (filters.currency !== 'all') count++;
   if (filters.minPrice.trim() !== '' || filters.maxPrice.trim() !== '') count++;
   if (filters.garage.trim() !== '') count++;

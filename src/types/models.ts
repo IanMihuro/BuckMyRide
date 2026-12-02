@@ -16,6 +16,8 @@ export type ModStatus = 'to-do' | 'in-progress' | 'done';
 
 export type EntryKind = 'modification' | 'repair';
 
+export type EntryCategory = 'part' | 'labour' | 'other';
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -55,6 +57,7 @@ export interface ModEntry {
   userId: string;
   title: string;
   kind: EntryKind;
+  category: EntryCategory;
   status: ModStatus;
   price: number;
   currency: CurrencyCode;
@@ -88,6 +91,7 @@ export interface CreateModEntryInput {
   vehicleId: string;
   title: string;
   kind: EntryKind;
+  category?: EntryCategory;
   status: ModStatus;
   price: number;
   currency: CurrencyCode;
@@ -102,6 +106,7 @@ export interface CreateModEntryInput {
 export interface UpdateModEntryInput {
   title?: string;
   kind?: EntryKind;
+  category?: EntryCategory;
   status?: ModStatus;
   price?: number;
   currency?: CurrencyCode;
@@ -118,6 +123,7 @@ export type SortOption = 'date-desc' | 'date-asc' | 'price-desc' | 'price-asc';
 export interface ModFilterState {
   status: ModStatus | 'all';
   kind: EntryKind | 'all';
+  category: EntryCategory | 'all';
   minPrice: string;
   maxPrice: string;
   currency: CurrencyCode | 'all';

@@ -1,6 +1,9 @@
 import {
   Calendar,
   CheckCircle2,
+  Hammer,
+  Layers,
+  Package,
   Plus,
   Scale,
   StickyNote,
@@ -16,13 +19,18 @@ import { generateId } from '../../storage/crypto';
 import type {
   CreateModEntryInput,
   CurrencyCode,
+  EntryCategory,
   EntryKind,
   ModEntry,
   ModStatus,
   PriceQuote,
 } from '../../types/models';
 import { formatMoney } from '../../utils/currency';
-import { findBestPriceQuoteIds, sortQuotes } from '../../utils/quotes';
+import {
+  findBestPriceQuoteIds,
+  getLowestQuoteEstimate,
+  sortQuotes,
+} from '../../utils/quotes';
 import { CurrencySelect } from '../common/CurrencySelect';
 
 interface ModFormModalProps {
@@ -54,6 +62,32 @@ const STATUS_OPTIONS: { value: ModStatus; label: string; activeClass: string }[]
   },
 ];
 
+const CATEGORY_OPTIONS: {
+  value: EntryCategory;
+  label: string;
+  icon: typeof Package;
+  activeClass: string;
+}[] = [
+  {
+    value: 'part',
+    label: 'Part',
+    icon: Package,
+    activeClass: 'border-violet-400/70 bg-violet-500/20 text-violet-200',
+  },
+  {
+    value: 'labour',
+    label: 'Labour',
+    icon: Hammer,
+    activeClass: 'border-teal-400/70 bg-teal-500/20 text-teal-200',
+  },
+  {
+    value: 'other',
+    label: 'Other',
+    icon: Layers,
+    activeClass: 'border-slate-400/70 bg-slate-500/20 text-slate-200',
+  },
+];
+
 export function ModFormModal({
   open,
   vehicleId,
@@ -66,6 +100,7 @@ export function ModFormModal({
 }: ModFormModalProps) {
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EntryKind>('modification');
+  const [category, setCategory] = useState<EntryCategory>('part');
   const [status, setStatus] = useState<ModStatus>('to-do');
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState<CurrencyCode>(defaultCurrency);
@@ -91,6 +126,7 @@ export function ModFormModal({
     if (editingEntry) {
       setTitle(editingEntry.title);
       setKind(editingEntry.kind);
+      setCategory(editingEntry.category ?? 'other');
       setStatus(editingEntry.status);
       setPrice(editingEntry.price > 0 ? String(editingEntry.price) : '');
       setCurrency(editingEntry.currency);
@@ -104,6 +140,7 @@ export function ModFormModal({
     } else {
       setTitle('');
       setKind('modification');
+      setCategory('part');
       setStatus('to-do');
       setPrice('');
       setCurrency(defaultCurrency);
@@ -248,6 +285,7 @@ export function ModFormModal({
         vehicleId,
         title: title.trim(),
         kind,
+        category,
         status,
         price: parsedPrice,
         currency,
@@ -272,6 +310,7 @@ export function ModFormModal({
 
   const sortedQuotes = sortQuotes(quotes);
   const bestQuoteIds = findBestPriceQuoteIds(quotes);
+  const lowestEstimate = getLowestQuoteEstimate(quotes, currency);
   const hasQuotes = quotes.length > 0;
   const requiresWinnerChoice = status !== 'to-do' && hasQuotes;
 
@@ -281,7 +320,7 @@ export function ModFormModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#111520] shadow-2xl sm:rounded-3xl">
+      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto overflow-x-hidden rounded-t-3xl border border-white/10 bg-[#111520] shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#111520]/95 px-5 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
@@ -355,6 +394,35 @@ export function ModFormModal({
               }
               className="w-full rounded-xl border border-white/10 bg-[#090b10] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20"
             />
+          </div>
+
+          {/* Item Category Selector (Part / Labour / Other) */}
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Item Category
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {CATEGORY_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const active = category === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setCategory(opt.value)}
+                    aria-pressed={active}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      active
+                        ? opt.activeClass
+                        : 'border-white/10 bg-[#090b10] text-slate-400 hover:border-white/20 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Status Selector */}
@@ -551,92 +619,75 @@ export function ModFormModal({
             </div>
           ) : null}
 
-          {/* Single Price / Currency / Date / Garage (hidden or optional when To-Do uses quotes) */}
-          <div className="space-y-2 rounded-2xl border border-white/10 bg-[#090b10]/70 p-3.5">
-            {status === 'to-do' && hasQuotes ? (
-              <p className="text-xs text-slate-400">
-                Using your lowest vendor quote as the estimated budget while in To-Do.
-              </p>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="mod-price"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                    >
-                      Price / Budget
-                    </label>
-                    <input
-                      id="mod-price"
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={price}
-                      disabled={requiresWinnerChoice}
-                      onChange={(e) => setPrice(e.target.value)}
-                      placeholder="0"
-                      className="w-full rounded-xl border border-white/10 bg-[#0d111b] px-3.5 py-2 text-sm font-semibold text-white placeholder-slate-500 outline-none transition focus:border-amber-500/70 disabled:opacity-60"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="mod-date"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                    >
-                      Date
-                    </label>
-                    <div className="relative">
-                      <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                      <input
-                        id="mod-date"
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-[#0d111b] py-2 pl-9 pr-3 text-sm text-white outline-none transition focus:border-amber-500/70"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {!requiresWinnerChoice && (
-                  <div>
-                    <label
-                      htmlFor="mod-currency"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                    >
-                      Currency
-                    </label>
-                    <CurrencySelect
-                      id="mod-currency"
-                      value={currency}
-                      onChange={setCurrency}
-                      compact
-                    />
-                  </div>
-                )}
-              </>
-            )}
-
-            {status === 'to-do' && hasQuotes && (
-              <div>
+          {/* Price / Budget, Date & Currency (always visible) */}
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#090b10]/70 p-3.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <label
-                  htmlFor="mod-date-quoted"
+                  htmlFor="mod-price"
                   className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
                 >
-                  Target Date
+                  Price / Budget
                 </label>
-                <div className="relative sm:w-52">
-                  <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  id="mod-price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={price}
+                  disabled={requiresWinnerChoice}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder={
+                    status === 'to-do' && lowestEstimate ? String(lowestEstimate.price) : '0'
+                  }
+                  className="w-full min-w-0 rounded-xl border border-white/10 bg-[#0d111b] px-3.5 py-2 text-sm font-semibold text-white placeholder-slate-500 outline-none transition focus:border-amber-500/70 disabled:opacity-60"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label
+                  htmlFor="mod-date"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
+                >
+                  {status === 'to-do' && hasQuotes ? 'Target Date' : 'Date'}
+                </label>
+                <div className="relative min-w-0 overflow-hidden rounded-xl">
+                  <Calendar className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-500" />
                   <input
-                    id="mod-date-quoted"
+                    id="mod-date"
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0d111b] py-2 pl-9 pr-3 text-sm text-white outline-none transition focus:border-amber-500/70"
+                    className="block min-h-[38px] w-full min-w-0 max-w-full appearance-none rounded-xl border border-white/10 bg-[#0d111b] py-2 pl-9 pr-3 text-sm text-white outline-none transition focus:border-amber-500/70"
                   />
                 </div>
+              </div>
+            </div>
+
+            {status === 'to-do' && hasQuotes && lowestEstimate && (
+              <p className="text-[11px] text-slate-400">
+                Enter an optional target budget, or leave blank to use your lowest quote (
+                <span className="font-semibold text-amber-300">
+                  {formatMoney(lowestEstimate.price, lowestEstimate.currency)}
+                </span>
+                ).
+              </p>
+            )}
+
+            {!requiresWinnerChoice && (
+              <div>
+                <label
+                  htmlFor="mod-currency"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400"
+                >
+                  Currency
+                </label>
+                <CurrencySelect
+                  id="mod-currency"
+                  value={currency}
+                  onChange={setCurrency}
+                  compact
+                />
               </div>
             )}
           </div>

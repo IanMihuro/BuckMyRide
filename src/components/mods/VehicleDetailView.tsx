@@ -10,6 +10,7 @@ import {
 } from '../../utils/filters';
 import { FilterBar } from './FilterBar';
 import { ModCard } from './ModCard';
+import { ModDetailModal } from './ModDetailModal';
 
 interface VehicleDetailViewProps {
   vehicle: Vehicle;
@@ -43,6 +44,12 @@ export function VehicleDetailView({
   onSaveNotes,
 }: VehicleDetailViewProps) {
   const [filters, setFilters] = useState<ModFilterState>(DEFAULT_FILTER_STATE);
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
+
+  const selectedEntry = useMemo(
+    () => (selectedEntryId ? entries.find((e) => e.id === selectedEntryId) ?? null : null),
+    [entries, selectedEntryId]
+  );
 
   const filteredEntries = useMemo(
     () => filterAndSortEntries(entries, filters),
@@ -237,6 +244,7 @@ export function VehicleDetailView({
               key={entry.id}
               entry={entry}
               knownGarages={knownGarages}
+              onSelect={(selected) => setSelectedEntryId(selected.id)}
               onStatusChange={onStatusChange}
               onRequestSelectQuote={onRequestSelectQuote}
               onUpdateQuotes={onUpdateQuotes}
@@ -247,6 +255,15 @@ export function VehicleDetailView({
           ))}
         </div>
       )}
+
+      <ModDetailModal
+        entry={selectedEntry}
+        onClose={() => setSelectedEntryId(null)}
+        onEdit={onEditEntry}
+        onDelete={onDeleteEntry}
+        onStatusChange={onStatusChange}
+        onRequestSelectQuote={onRequestSelectQuote}
+      />
     </div>
   );
 }

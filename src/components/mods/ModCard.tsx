@@ -3,9 +3,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Edit3,
+  Hammer,
+  Layers,
+  Package,
   Plus,
   Scale,
   StickyNote,
@@ -17,7 +21,13 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { generateId } from '../../storage/crypto';
-import type { CurrencyCode, ModEntry, ModStatus, PriceQuote } from '../../types/models';
+import type {
+  CurrencyCode,
+  EntryCategory,
+  ModEntry,
+  ModStatus,
+  PriceQuote,
+} from '../../types/models';
 import { formatMoney } from '../../utils/currency';
 import { findBestPriceQuoteIds, formatQuoteRange, sortQuotes } from '../../utils/quotes';
 import { CurrencySelect } from '../common/CurrencySelect';
@@ -25,6 +35,7 @@ import { CurrencySelect } from '../common/CurrencySelect';
 interface ModCardProps {
   entry: ModEntry;
   knownGarages: string[];
+  onSelect: (entry: ModEntry) => void;
   onStatusChange: (entry: ModEntry, status: ModStatus) => Promise<void>;
   onRequestSelectQuote: (entry: ModEntry, targetStatus: Exclude<ModStatus, 'to-do'>) => void;
   onUpdateQuotes: (entry: ModEntry, quotes: PriceQuote[]) => Promise<void>;
@@ -54,9 +65,31 @@ const STATUS_META: Record<
   },
 };
 
+const CATEGORY_META: Record<
+  EntryCategory,
+  { label: string; badgeClass: string; icon: typeof Package }
+> = {
+  part: {
+    label: 'Part',
+    badgeClass: 'bg-violet-500/15 text-violet-300',
+    icon: Package,
+  },
+  labour: {
+    label: 'Labour',
+    badgeClass: 'bg-teal-500/15 text-teal-300',
+    icon: Hammer,
+  },
+  other: {
+    label: 'Other',
+    badgeClass: 'bg-slate-500/20 text-slate-300',
+    icon: Layers,
+  },
+};
+
 export function ModCard({
   entry,
   knownGarages,
+  onSelect,
   onStatusChange,
   onRequestSelectQuote,
   onUpdateQuotes,
@@ -78,6 +111,8 @@ export function ModCard({
   const [showPastQuotes, setShowPastQuotes] = useState(false);
 
   const statusMeta = STATUS_META[entry.status];
+  const categoryMeta = CATEGORY_META[entry.category ?? 'other'];
+  const CategoryIcon = categoryMeta.icon;
   const quotes = entry.quotes ?? [];
   const sortedQuotes = sortQuotes(quotes);
   const bestIds = findBestPriceQuoteIds(quotes);
@@ -137,7 +172,10 @@ export function ModCard({
   };
 
   return (
-    <article className="rounded-3xl border border-white/10 bg-[#111520] p-4 shadow-md transition hover:border-white/20 sm:p-5">
+    <article
+      onClick={() => onSelect(entry)}
+      className="group cursor-pointer rounded-3xl border border-white/10 bg-[#111520] p-4 shadow-md transition hover:border-amber-500/35 sm:p-5"
+    >
       {/* Top Row: Badges + Price + Actions */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
@@ -151,13 +189,29 @@ export function ModCard({
             >
               {entry.kind}
             </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${categoryMeta.badgeClass}`}
+            >
+              <CategoryIcon className="h-2.5 w-2.5" />
+              {categoryMeta.label}
+            </span>
             <span className="inline-flex items-center gap-1 text-xs text-slate-400">
               <Calendar className="h-3 w-3" />
               {entry.date}
             </span>
           </div>
 
-          <h3 className="text-base font-bold text-white sm:text-lg">{entry.title}</h3>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(entry);
+            }}
+            className="flex items-center gap-1.5 text-left text-base font-bold text-white transition group-hover:text-amber-200 sm:text-lg"
+          >
+            <span>{entry.title}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-amber-300" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -183,7 +237,10 @@ export function ModCard({
             )}
           </div>
 
-          <div className="flex flex-col gap-1 sm:flex-row">
+          <div
+            className="flex flex-col gap-1 sm:flex-row"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => onEdit(entry)}
@@ -207,7 +264,10 @@ export function ModCard({
       </div>
 
       {/* Status Switcher Row */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+      <div
+        className="mt-3.5 flex flex-wrap items-center gap-1.5"
+        onClick={(e) => e.stopPropagation()}
+      >
         {(['to-do', 'in-progress', 'done'] as ModStatus[]).map((st) => {
           const meta = STATUS_META[st];
           const Icon = meta.icon;
@@ -234,7 +294,10 @@ export function ModCard({
 
       {/* Price Comparison Panel (To-Do Items) */}
       {entry.status === 'to-do' && (
-        <div className="mt-3.5 rounded-2xl border border-amber-500/20 bg-[#090b10]/90 p-3">
+        <div
+          className="mt-3.5 rounded-2xl border border-amber-500/20 bg-[#090b10]/90 p-3"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Scale className="h-3.5 w-3.5" />
@@ -371,7 +434,10 @@ export function ModCard({
 
       {/* Historical Quotes Summary (when In-Progress / Done had quotes compared) */}
       {entry.status !== 'to-do' && quotes.length > 0 && (
-        <div className="mt-3 rounded-2xl border border-white/5 bg-[#090b10]/60 px-3 py-2">
+        <div
+          className="mt-3 rounded-2xl border border-white/5 bg-[#090b10]/60 px-3 py-2"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={() => setShowPastQuotes((prev) => !prev)}
@@ -439,7 +505,10 @@ export function ModCard({
       )}
 
       {/* Additional Notes Section */}
-      <div className="mt-3.5 border-t border-white/5 pt-3">
+      <div
+        className="mt-3.5 border-t border-white/5 pt-3"
+        onClick={(e) => e.stopPropagation()}
+      >
         {editingNotes ? (
           <div className="space-y-2">
             <textarea

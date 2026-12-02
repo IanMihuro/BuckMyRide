@@ -1,6 +1,13 @@
 import { Filter, RotateCcw, Search, SlidersHorizontal, Store, Tag, X } from 'lucide-react';
 import { useState } from 'react';
-import type { CurrencyCode, EntryKind, ModFilterState, ModStatus, SortOption } from '../../types/models';
+import type {
+  CurrencyCode,
+  EntryCategory,
+  EntryKind,
+  ModFilterState,
+  ModStatus,
+  SortOption,
+} from '../../types/models';
 import { CURRENCIES } from '../../utils/currency';
 import { countActiveFilters, DEFAULT_FILTER_STATE } from '../../utils/filters';
 
@@ -268,23 +275,44 @@ export function FilterBar({
             </div>
           )}
 
-          {/* Type & Sort Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
-            <div className="flex items-center gap-1.5">
-              {(['all', 'modification', 'repair'] as (EntryKind | 'all')[]).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => patch({ kind: k })}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition ${
-                    filters.kind === k
-                      ? 'bg-white/15 text-white'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                  }`}
-                >
-                  {k === 'all' ? 'All Types' : `${k}s`}
-                </button>
-              ))}
+          {/* Type, Category & Sort Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/5 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                {(['all', 'modification', 'repair'] as (EntryKind | 'all')[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => patch({ kind: k })}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                      filters.kind === k
+                        ? 'bg-white/15 text-white'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                    }`}
+                  >
+                    {k === 'all' ? 'All Types' : `${k}s`}
+                  </button>
+                ))}
+              </div>
+
+              <span className="hidden h-4 w-px bg-white/10 sm:inline-block" aria-hidden="true" />
+
+              <div className="flex items-center gap-1">
+                {(['all', 'part', 'labour', 'other'] as (EntryCategory | 'all')[]).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => patch({ category: cat })}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                      filters.category === cat
+                        ? 'bg-violet-500/25 text-violet-200'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                    }`}
+                  >
+                    {cat === 'all' ? 'All Items' : cat}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="flex items-center gap-2">

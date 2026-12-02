@@ -15,6 +15,7 @@ const SAMPLE_ENTRIES: ModEntry[] = [
     userId: 'u1',
     title: 'Coilover Suspension',
     kind: 'modification',
+    category: 'part',
     status: 'done',
     price: 1150,
     currency: 'USD',
@@ -33,6 +34,7 @@ const SAMPLE_ENTRIES: ModEntry[] = [
     userId: 'u1',
     title: 'Major 100k Service',
     kind: 'repair',
+    category: 'labour',
     status: 'in-progress',
     price: 38000,
     currency: 'KES',
@@ -51,6 +53,7 @@ const SAMPLE_ENTRIES: ModEntry[] = [
     userId: 'u1',
     title: 'Brake Upgrade',
     kind: 'modification',
+    category: 'other',
     status: 'to-do',
     price: 450,
     currency: 'USD',
@@ -109,6 +112,26 @@ describe('filterAndSortEntries', () => {
     });
     expect(res.map((e) => e.id)).toEqual(['3']);
     expect(getUniqueGarages(SAMPLE_ENTRIES)).toContain('SpeedShop Pro');
+  });
+
+  it('filters by item category (part, labour, other)', () => {
+    const partsOnly = filterAndSortEntries(SAMPLE_ENTRIES, {
+      ...DEFAULT_FILTER_STATE,
+      category: 'part',
+    });
+    expect(partsOnly.map((e) => e.id)).toEqual(['1']);
+
+    const labourOnly = filterAndSortEntries(SAMPLE_ENTRIES, {
+      ...DEFAULT_FILTER_STATE,
+      category: 'labour',
+    });
+    expect(labourOnly.map((e) => e.id)).toEqual(['2']);
+
+    const otherOnly = filterAndSortEntries(SAMPLE_ENTRIES, {
+      ...DEFAULT_FILTER_STATE,
+      category: 'other',
+    });
+    expect(otherOnly.map((e) => e.id)).toEqual(['3']);
   });
 });
 

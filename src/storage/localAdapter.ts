@@ -3,6 +3,7 @@ import type {
   CreateModEntryInput,
   CreateVehicleInput,
   CurrencyCode,
+  EntryCategory,
   ModEntry,
   PriceQuote,
   SignInInput,
@@ -33,9 +34,17 @@ function sanitizeQuotes(raw: PriceQuote[] | undefined, fallbackCurrency: Currenc
     .filter((q) => q.vendor.length > 0);
 }
 
+function normalizeCategory(raw: unknown): EntryCategory {
+  if (raw === 'part' || raw === 'labour' || raw === 'other') {
+    return raw;
+  }
+  return 'other';
+}
+
 function normalizeEntry(entry: ModEntry): ModEntry {
   return {
     ...entry,
+    category: normalizeCategory(entry.category),
     quotes: Array.isArray(entry.quotes) ? entry.quotes : [],
     selectedQuoteId: entry.selectedQuoteId ?? null,
   };
@@ -289,10 +298,12 @@ export class LocalIndexedDBAdapter implements StorageAdapter {
     if (quotes.length > 0) {
       if (input.status === 'to-do') {
         selectedQuoteId = null;
-        const estimate = getLowestQuoteEstimate(quotes, currency);
-        if (estimate) {
-          price = estimate.price;
-          currency = estimate.currency;
+        if (price === 0) {
+          const estimate = getLowestQuoteEstimate(quotes, currency);
+          if (estimate) {
+            price = estimate.price;
+            currency = estimate.currency;
+          }
         }
       } else {
         const chosen = quotes.find((q) => q.id === selectedQuoteId);
@@ -316,6 +327,7 @@ export class LocalIndexedDBAdapter implements StorageAdapter {
       userId,
       title: input.title.trim(),
       kind: input.kind,
+      category: normalizeCategory(input.category),
       status: input.status,
       price,
       currency,
@@ -366,8 +378,21 @@ export class LocalIndexedDBAdapter implements StorageAdapter {
         nextSelectedQuoteId = null;
         const estimate = getLowestQuoteEstimate(nextQuotes, nextCurrency);
         if (estimate) {
-          nextPrice = estimate.price;
-          nextCurrency = estimate.currency;
+          const prevEstimate =
+            existing.quotes.length > 0
+              ? getLowestQuoteEstimate(existing.quotes, existing.currency)
+              : null;
+          const wasAutoEstimated =
+            patch.price === undefined &&
+            (existing.price === 0 ||
+              (prevEstimate !== null &&
+                existing.price === prevEstimate.price &&
+                existing.currency === prevEstimate.currency));
+
+          if (nextPrice === 0 || wasAutoEstimated) {
+            nextPrice = estimate.price;
+            nextCurrency = estimate.currency;
+          }
         }
       } else {
         const chosen = nextQuotes.find((q) => q.id === nextSelectedQuoteId);
@@ -389,6 +414,8 @@ export class LocalIndexedDBAdapter implements StorageAdapter {
       ...existing,
       title: patch.title !== undefined ? patch.title.trim() : existing.title,
       kind: patch.kind ?? existing.kind,
+      category:
+        patch.category !== undefined ? normalizeCategory(patch.category) : existing.category,
       status: nextStatus,
       price: nextPrice,
       currency: nextCurrency,
@@ -490,6 +517,7 @@ export class LocalIndexedDBAdapter implements StorageAdapter {
           userId,
           title: String(e.title || 'Untitled Entry').trim(),
           kind: e.kind === 'repair' ? 'repair' : 'modification',
+          category: normalizeCategory(e.category),
           status:
             e.status === 'done' || e.status === 'in-progress' || e.status === 'to-do'
               ? e.status
