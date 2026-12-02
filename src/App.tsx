@@ -2,6 +2,7 @@ import { Car, CheckCircle2, LogOut, Plus, Settings, User as UserIcon } from 'luc
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
+import { AppFooter } from './components/layout/AppFooter';
 import { ProfileSettingsModal } from './components/layout/ProfileSettingsModal';
 import { ModFormModal } from './components/mods/ModFormModal';
 import { SelectQuoteModal } from './components/mods/SelectQuoteModal';
@@ -210,7 +211,7 @@ function BuckMyRideApp() {
   }
 
   return (
-    <div className="automotive-bg flex min-h-screen flex-col pb-24 sm:pb-10">
+    <div className="automotive-bg flex min-h-screen flex-col pb-20 sm:pb-0">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
@@ -306,6 +307,9 @@ function BuckMyRideApp() {
           />
         )}
       </main>
+
+      {/* Site Footer */}
+      <AppFooter />
 
       {/* Mobile Bottom Navigation Bar */}
       <nav

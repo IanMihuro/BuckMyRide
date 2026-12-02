@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import type { CurrencyCode } from '../../types/models';
 import { CurrencySelect } from '../common/CurrencySelect';
+import { AppFooter } from '../layout/AppFooter';
 
 export function AuthScreen() {
   const { signIn, signUp } = useAuth();
@@ -32,8 +33,9 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="automotive-bg flex min-h-screen flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
+    <div className="automotive-bg flex min-h-screen flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md">
         {/* Brand Header */}
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/20 to-amber-600/5 shadow-lg shadow-amber-500/10">
@@ -205,7 +207,10 @@ export function AuthScreen() {
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-500/80" />
           <span>Works offline · Installable on mobile &amp; desktop</span>
         </div>
+        </div>
       </div>
+
+      <AppFooter showBackToTop={false} />
     </div>
   );
 }
